@@ -155,29 +155,49 @@
 
   /* 列表区 */
   .memo-list { display: flex; flex-direction: column; gap: 16px; padding-bottom: 40px; }
+  
   .memo-card {
     background-color: var(--bg-card); border-radius: var(--radius-lg);
     padding: 20px; box-shadow: var(--shadow); border: 1px solid var(--border-color);
-    display: flex; justify-content: space-between; align-items: flex-start; gap: 16px;
-    position: relative;
+    display: flex; gap: 16px; align-items: flex-start;
+    position: relative; transition: all 0.3s ease;
   }
-  .memo-card.done .memo-text { text-decoration: line-through; color: #999; }
+  
+  /* 已完成状态的卡片 */
+  .memo-card.done { background-color: #fafafa; box-shadow: none; border-color: #f0f0f0; }
+  .memo-card.done .memo-text { text-decoration: line-through; color: #b0b0b0; }
+  .memo-card.done .tag { opacity: 0.5; }
+  .memo-card.done .memo-footer { opacity: 0.6; }
 
-  .memo-content { flex: 1; font-size: 14px; line-height: 1.6; word-break: break-word; white-space: pre-wrap; }
+  /* 左侧置顶按钮 */
+  .pin-btn {
+    width: 24px; height: 24px; flex-shrink: 0; cursor: pointer;
+    display: flex; justify-content: center; align-items: center;
+    border-radius: 4px; color: #ccc; transition: all 0.2s;
+  }
+  .pin-btn:hover { background-color: #f0f0f0; color: #888; }
+  .pin-btn.pinned { color: #f59e0b; transform: rotate(-45deg); } /* 置顶时变成金色并旋转 */
+  .pin-btn.pinned:hover { background-color: #fef3c7; }
+
+  .memo-body { flex: 1; display: flex; flex-direction: column; }
+  .memo-text { font-size: 14px; line-height: 1.6; word-break: break-word; white-space: pre-wrap; margin-bottom: 12px; }
   
   .memo-footer {
     display: flex; justify-content: flex-end; align-items: center;
-    gap: 12px; margin-top: 12px; font-size: 13px; color: var(--text-muted);
+    gap: 16px; font-size: 13px; color: var(--text-muted);
   }
   .tag {
     background-color: var(--tag-bg); color: var(--tag-text);
-    padding: 2px 8px; border-radius: 4px; font-size: 12px;
+    padding: 2px 10px; border-radius: 4px; font-size: 12px; font-weight: 500;
   }
+  
   .action-icon {
     cursor: pointer; display: inline-flex; align-items: center; gap: 4px;
-    color: #666; transition: color 0.2s;
+    color: #888; transition: color 0.2s; font-size: 13px; font-weight: 500;
   }
   .action-icon:hover { color: #111; }
+  .action-icon.done-btn { color: #10b981; } /* 已完成按钮绿色 */
+  .action-icon.undo-btn { color: #888; }
   .action-icon svg { width: 16px; height: 16px; }
   
   .empty-state {
@@ -216,8 +236,8 @@
     .toolbar-left { flex-wrap: wrap; gap: 8px; }
     .input-toolbar { flex-direction: column; align-items: stretch; gap: 12px; }
     .btn-add { width: 100%; }
-    .memo-card { flex-direction: column; }
-    .memo-footer { flex-wrap: wrap; justify-content: flex-start; }
+    .memo-card { gap: 12px; }
+    .memo-footer { flex-wrap: wrap; justify-content: flex-start; gap: 12px; }
   }
 </style>
 </head>
@@ -313,7 +333,7 @@
   // === 配置与常量 ===
   const LS_TOKEN = 'memo_gh_token';
   const LS_GIST = 'memo_gh_gist_id';
-  const LS_DATA = 'memo_local_data_v2'; // 更新数据结构版本
+  const LS_DATA = 'memo_local_data_v2';
 
   // === 状态 ===
   let state = {
@@ -388,7 +408,6 @@
     });
     addCategorySelect.innerHTML = selectHtml;
     
-    // 如果当前选中的分类不是'全部'，让下拉框默认选中当前分类
     if (customCats.includes(currentCategory)) {
       addCategorySelect.value = currentCategory;
     } else if (customCats.length > 0) {
@@ -397,15 +416,12 @@
   }
 
   function renderList() {
-    // 更新标题
     currentTitleEl.textContent = currentCategory;
 
-    // 更新筛选按钮状态
     filterBtns.forEach(btn => {
       btn.classList.toggle('active', btn.dataset.filter === currentFilter);
     });
 
-    // 过滤数据
     let filtered = state.memos;
     if (currentCategory !== '全部') {
       filtered = filtered.filter(m => m.category === currentCategory);
@@ -416,8 +432,22 @@
       filtered = filtered.filter(m => m.status === 'done');
     }
     
-    // 按时间倒序
-    filtered.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+    // ★ 核心排序逻辑：置顶 > 未完成 > 已完成 > 时间倒序
+    filtered.sort((a, b) => {
+      // 1. 置顶优先
+      if (a.isPinned && !b.isPinned) return -1;
+      if (!a.isPinned && b.isPinned) return 1;
+      
+      // 2. 状态优先 (待办在前，已完成在后)
+      const aDone = a.status === 'done';
+      const bDone = b.status === 'done';
+      if (aDone !== bDone) {
+        return aDone ? 1 : -1;
+      }
+      
+      // 3. 按时间倒序 (新的在前)
+      return new Date(b.createdAt) - new Date(a.createdAt);
+    });
 
     if (filtered.length === 0) {
       memoListEl.innerHTML = '<div class="empty-state">暂无记录</div>';
@@ -426,20 +456,34 @@
 
     const html = filtered.map(m => {
       const isDone = m.status === 'done';
+      const isPinned = m.isPinned;
+      
       return `
         <div class="memo-card ${isDone ? 'done' : ''}">
-          <div class="memo-content">${escapeHtml(m.text).replace(/\n/g, '<br>')}</div>
-          <div class="memo-footer">
-            <span class="tag">${escapeHtml(m.category || '未分类')}</span>
-            
-            <span class="action-icon" onclick="toggleStatus('${m.id}')">
-              ${isDone ? '↩ 恢复' : '✓ 完成'}
-            </span>
-            
-            <span class="action-icon" onclick="deleteMemo('${m.id}')">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
-            </span>
-            <span>${formatDate(m.createdAt)}</span>
+          <!-- 左侧置顶按钮 -->
+          <div class="pin-btn ${isPinned ? 'pinned' : ''}" onclick="togglePin('${m.id}')" title="${isPinned ? '取消置顶' : '置顶'}">
+            <svg viewBox="0 0 24 24" fill="currentColor" width="16" height="16">
+              <path d="M16,12V4H17V2H7V4H8V12L6,14V16H11.2V22H12.8V16H18V14L16,12Z" />
+            </svg>
+          </div>
+          
+          <div class="memo-body">
+            <div class="memo-text">${escapeHtml(m.text).replace(/\n/g, '<br>')}</div>
+            <div class="memo-footer">
+              <span class="tag">${escapeHtml(m.category || '未分类')}</span>
+              
+              <!-- 完成/恢复按钮 -->
+              <span class="action-icon ${isDone ? 'undo-btn' : 'done-btn'}" onclick="toggleStatus('${m.id}')">
+                ${isDone ? '↩ 恢复' : '✓ 完成'}
+              </span>
+              
+              <!-- 删除按钮 -->
+              <span class="action-icon" onclick="deleteMemo('${m.id}')">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="14" height="14"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+              </span>
+              
+              <span>${formatDate(m.createdAt)}</span>
+            </div>
           </div>
         </div>
       `;
@@ -479,6 +523,7 @@
       text: text,
       category: cat,
       status: 'todo',
+      isPinned: false, // 默认不置顶
       createdAt: now,
       updatedAt: now
     });
@@ -489,10 +534,11 @@
     pushRemote().catch(e => setSyncStatus('同步失败', true));
   });
 
-  window.toggleStatus = function(id) {
+  // 置顶切换
+  window.togglePin = function(id) {
     const memo = state.memos.find(m => m.id === id);
     if (memo) {
-      memo.status = memo.status === 'done' ? 'todo' : 'done';
+      memo.isPinned = !memo.isPinned;
       memo.updatedAt = new Date().toISOString();
       saveLocal();
       render();
@@ -500,6 +546,19 @@
     }
   };
 
+  // 状态切换
+  window.toggleStatus = function(id) {
+    const memo = state.memos.find(m => m.id === id);
+    if (memo) {
+      memo.status = memo.status === 'done' ? 'todo' : 'done';
+      memo.updatedAt = new Date().toISOString();
+      saveLocal();
+      render(); // 重新渲染后会自动按排序规则沉底
+      pushRemote().catch(e => setSyncStatus('同步失败', true));
+    }
+  };
+
+  // 删除
   window.deleteMemo = function(id) {
     if (!confirm('确定删除这条记录？')) return;
     state.memos = state.memos.filter(m => m.id !== id);
@@ -508,6 +567,7 @@
     pushRemote().catch(e => setSyncStatus('同步失败', true));
   };
 
+  // 新增分类
   addCatBtn.addEventListener('click', () => {
     const name = newCatInput.value.trim();
     if (!name) return;
@@ -533,13 +593,13 @@
       if (raw) {
         const parsed = JSON.parse(raw);
         if (parsed && Array.isArray(parsed.memos)) {
-          // 兼容旧数据或修复缺少的字段
           state = {
             categories: parsed.categories || state.categories,
             memos: parsed.memos.map(m => ({
               ...m,
               category: m.category || '未分类',
-              status: m.status || 'todo'
+              status: m.status || 'todo',
+              isPinned: m.isPinned || false // 兼容旧数据
             }))
           };
         }
@@ -596,7 +656,8 @@
       state.memos = remote.memos.map(m => ({
         ...m,
         category: m.category || '未分类',
-        status: m.status || 'todo'
+        status: m.status || 'todo',
+        isPinned: m.isPinned || false
       }));
       saveLocal();
       render();
