@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>我的记录本 · 每日行情</title>
+<title>我的记录本</title>
 <style>
   :root {
     --bg-main:#f3f5f8; --bg-sidebar:#f8fafc; --bg-card:#fff;
@@ -63,47 +63,23 @@
   .stat-value{font-size:24px;font-weight:700;color:#111}
   .stat-value.highlight{color:var(--up)}
 
-  /* ===== 每日行情看板 ===== */
-  .market-board{background:var(--bg-card);border-radius:var(--radius-lg);
-    box-shadow:var(--shadow);border:1px solid var(--border);margin-bottom:20px;overflow:hidden}
-  .market-header{display:flex;justify-content:space-between;align-items:center;
-    padding:16px 20px;border-bottom:1px solid var(--border);cursor:pointer;user-select:none}
-  .market-title{font-size:16px;font-weight:600;display:flex;align-items:center;gap:8px}
-  .market-date{font-size:12px;color:var(--text-muted);font-weight:400}
-  .market-toggle{font-size:12px;color:var(--text-muted);transition:transform .2s}
-  .market-board.collapsed .market-toggle{transform:rotate(-90deg)}
-  .market-body{padding:0 20px 20px;display:block}
-  .market-board.collapsed .market-body{display:none}
-
-  .market-section{margin-top:16px}
-  .market-section-title{font-size:13px;font-weight:600;color:var(--text-muted);
-    margin-bottom:10px;padding-bottom:8px;border-bottom:1px dashed var(--border);
-    display:flex;align-items:center;gap:6px}
-  .market-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px}
-  .market-item{background:var(--bg-main);border-radius:var(--radius-sm);padding:12px}
-  .market-item-name{font-size:12px;color:var(--text-muted);margin-bottom:4px}
-  .market-item-price{font-size:17px;font-weight:600;color:var(--text-main)}
-  .market-item-change{font-size:12px;font-weight:500;margin-top:2px}
-  .market-item-change.up{color:var(--up)}
-  .market-item-change.down{color:var(--down)}
-  .market-item-change.flat{color:var(--text-muted)}
-
-  .news-list{list-style:none;display:flex;flex-direction:column;gap:8px}
-  .news-list li{font-size:13px;line-height:1.6;color:#444;padding-left:14px;position:relative}
-  .news-list li::before{content:'•';position:absolute;left:0;color:var(--primary);font-weight:bold}
-  .news-list li strong{color:#111}
-
-  .game-list{display:flex;flex-direction:column;gap:8px}
-  .game-item{display:flex;align-items:center;gap:12px;background:var(--bg-main);
-    border-radius:var(--radius-sm);padding:10px 12px;font-size:13px}
-  .game-date{font-size:12px;color:#fff;background:#333;padding:2px 8px;border-radius:4px;white-space:nowrap}
-  .game-name{font-weight:600}
-
   /* 输入与列表 */
   .input-card{background:var(--bg-card);border-radius:var(--radius-lg);padding:20px;
     box-shadow:var(--shadow);margin-bottom:20px;border:1px solid var(--border)}
-  .input-card textarea{width:100%;height:80px;border:none;resize:none;font-size:15px;background:transparent}
+
+  /* ★ 只改这里：输入框可上下拖拽调整高度 */
+  .input-card textarea{
+    width:100%;
+    min-height:80px;
+    height:120px;
+    border:none;
+    resize:vertical;      /* 允许手动上下拖拽 */
+    font-size:15px;
+    background:transparent;
+    line-height:1.6;
+  }
   .input-card textarea::placeholder{color:#aaa}
+
   .input-toolbar{display:flex;justify-content:space-between;align-items:center;margin-top:12px}
   .toolbar-left{display:flex;gap:12px;align-items:center}
   .select-cat{padding:8px 12px;border:1px solid var(--border);border-radius:20px;
@@ -178,7 +154,6 @@
     .dashboard{gap:8px}
     .stat-card{padding:12px}
     .stat-value{font-size:20px}
-    .market-grid{grid-template-columns:repeat(2,1fr)}
   }
 </style>
 </head>
@@ -207,18 +182,6 @@
     <div class="stat-card"><span class="stat-label">今日新增</span><span class="stat-value" id="statTodayAdd">0</span></div>
     <div class="stat-card"><span class="stat-label">今日完成</span><span class="stat-value highlight" id="statTodayDone">0</span></div>
     <div class="stat-card"><span class="stat-label">当前总待办</span><span class="stat-value" id="statTotalTodo">0</span></div>
-  </div>
-
-  <!-- ===== 每日行情看板 ===== -->
-  <div class="market-board" id="marketBoard">
-    <div class="market-header" id="marketHeader">
-      <div class="market-title">
-        <span>📊 每日行情 · 硬件存储早报</span>
-        <span class="market-date" id="marketDate">加载中...</span>
-      </div>
-      <span class="market-toggle">▼</span>
-    </div>
-    <div class="market-body" id="marketBody"></div>
   </div>
 
   <div class="input-card">
@@ -262,34 +225,11 @@
 
 <script>
 (function(){
-  /* ======================= 行情数据 ======================= */
-  const MARKET_DATA = {
-    date: "2026-11-17",
-    storage: [
-      { name: "512Gb TLC 晶圆现货", price: "$14.3", change: "周环比 -12%", dir: "down" },
-      { name: "1Tb TLC 现货", price: "$24.9", change: "周环比 -4%", dir: "down" },
-      { name: "16Gb DDR5 现货", price: "$60.2", change: "周环比 持平", dir: "flat" },
-      { name: "512Gb NAND 合约", price: "~$27", change: "接近历史高位", dir: "flat" }
-    ],
-    hardware: [
-      "**存储 K 型分化**：NAND 现货较 10 月中下旬累计回调约 20%，但 DRAM 合约价 Q4 预计仍季增 13~18%，内存与固态走势相反。",
-      "**美银判断**：NAND 是本轮上行周期中最先需要重新定价的品类，但 DRAM 涨价逻辑尚未被打破；2027Q1 IT 用 NAND 均价可能环比下滑 5~10%。",
-      "**显卡价格高位回落**：RTX 5080 渠道价从约 1.8 万元回落至 1.4 万元附近，RTX 5090 从 5 万元回落至 4.6 万元左右，但仍远高于建议零售价。",
-      "**厂商成本端仍在涨**：华硕、技嘉 11 月执行新成本政策，RTX 5080 系列工厂价上调 1000 元，5070 Ti 上调 800~900 元，5060 系列上调 150 元。",
-      "**内存仍是涨价重灾区**：16GB DDR5 从去年约 450 元涨至 1600 元附近，32GB DDR5 从约 900 元涨至 3800 元，装机内存成本大幅抬升。"
-    ],
-    games: [
-      { date: "11/26", name: "蓝色星原：旅谣（公测）" },
-      { date: "11/26", name: "碎梦者（全平台公测）" },
-      { date: "已上线", name: "灵渡之境（奇幻 MMORPG）" }
-    ]
-  };
-
   /* ======================= 核心状态 ======================= */
   const LS_TOKEN='memo_gh_token', LS_GIST='memo_gh_gist_id', LS_DATA='memo_local_data_v2';
   let state={categories:["全部","轩轩脚本","直播话术","猪头脚本","副号脚本","日记","个人成长","爱","干货小物件","专业知识累计","未分类"],memos:[]};
   let currentCategory="全部", currentFilter="all", syncing=false;
-  let editingMemoId = null; // ★ 新增：记录当前正在编辑的备忘 ID
+  let editingMemoId = null;
 
   /* ======================= DOM 元素 ======================= */
   const catListEl=document.getElementById('catList'), addCategorySelect=document.getElementById('addCategorySelect');
@@ -300,41 +240,13 @@
   const settingsDialog=document.getElementById('settingsDialog'), openSettingsBtn=document.getElementById('openSettings');
   const saveSettingsBtn=document.getElementById('saveSettings'), tokenInput=document.getElementById('tokenInput'), gistInput=document.getElementById('gistInput');
   const statTodayAdd=document.getElementById('statTodayAdd'), statTodayDone=document.getElementById('statTodayDone'), statTotalTodo=document.getElementById('statTotalTodo');
-  const cancelEditBtn = document.getElementById('cancelEditBtn'); // ★ 新增
+  const cancelEditBtn = document.getElementById('cancelEditBtn');
 
   /* ======================= 基础工具 ======================= */
   function newId(){return window.crypto&&crypto.randomUUID?crypto.randomUUID():String(Date.now())+'-'+Math.random().toString(16).slice(2)}
   function escapeHtml(s){return String(s).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]))}
   function formatDate(iso){if(!iso)return'';const d=new Date(iso);return `${d.getMonth()+1}/${d.getDate()} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`}
   function isToday(iso){if(!iso)return false;const d=new Date(iso),t=new Date();return d.getDate()===t.getDate()&&d.getMonth()===t.getMonth()&&d.getFullYear()===t.getFullYear()}
-
-  /* ======================= 渲染行情看板 ======================= */
-  function renderMarket(){
-    document.getElementById('marketDate').textContent = MARKET_DATA.date;
-    const body = document.getElementById('marketBody');
-    let html = '';
-    html += `<div class="market-section"><div class="market-section-title">💾 存储芯片 · 现货 / 合约</div><div class="market-grid">`;
-    MARKET_DATA.storage.forEach(item=>{
-      const cls = item.dir === 'up' ? 'up' : item.dir === 'down' ? 'down' : 'flat';
-      html += `<div class="market-item"><div class="market-item-name">${escapeHtml(item.name)}</div><div class="market-item-price">${escapeHtml(item.price)}</div><div class="market-item-change ${cls}">${escapeHtml(item.change)}</div></div>`;
-    });
-    html += `</div></div>`;
-    html += `<div class="market-section"><div class="market-section-title">🖥️ DIY 硬件 · 显卡 / 内存 / 主板</div><ul class="news-list">`;
-    MARKET_DATA.hardware.forEach(line=>{
-      const safe = escapeHtml(line).replace(/\*\*(.+?)\*\*/g,'<strong>$1</strong>');
-      html += `<li>${safe}</li>`;
-    });
-    html += `</ul></div>`;
-    html += `<div class="market-section"><div class="market-section-title">🎮 游戏 · 新作 / 公测 / 开服</div><div class="game-list">`;
-    MARKET_DATA.games.forEach(g=>{
-      html += `<div class="game-item"><span class="game-date">${escapeHtml(g.date)}</span><span class="game-name">${escapeHtml(g.name)}</span></div>`;
-    });
-    html += `</div></div>`;
-    body.innerHTML = html;
-  }
-  document.getElementById('marketHeader').addEventListener('click',()=>{
-    document.getElementById('marketBoard').classList.toggle('collapsed');
-  });
 
   /* ======================= 渲染数据看板 ======================= */
   function updateDashboard(){
@@ -373,7 +285,7 @@
     if(currentCategory!=='全部')filtered=filtered.filter(m=>m.category===currentCategory);
     if(currentFilter==='todo')filtered=filtered.filter(m=>m.status!=='done');
     else if(currentFilter==='done')filtered=filtered.filter(m=>m.status==='done');
-    
+
     filtered.sort((a,b)=>{
       if(a.isPinned&&!b.isPinned)return -1; if(!a.isPinned&&b.isPinned)return 1;
       const ad=a.status==='done',bd=b.status==='done'; if(ad!==bd)return ad?1:-1;
@@ -381,7 +293,7 @@
     });
 
     if(!filtered.length){memoListEl.innerHTML='<div class="empty-state">暂无记录</div>';return}
-    
+
     memoListEl.innerHTML=filtered.map(m=>{
       const done=m.status==='done',pin=m.isPinned;
       return `<div class="memo-card ${done?'done':''}">
@@ -390,8 +302,7 @@
         <div class="memo-body"><div class="memo-text">${escapeHtml(m.text).replace(/\n/g,'<br>')}</div>
           <div class="memo-footer"><span class="tag">${escapeHtml(m.category||'未分类')}</span>
             <span class="action-icon ${done?'undo-btn':'done-btn'}" onclick="toggleStatus('${m.id}')">${done?'↩ 恢复':'✓ 完成'}</span>
-            
-            <!-- ★ 新增：编辑按钮 -->
+
             <span class="action-icon" onclick="editMemo('${m.id}')" title="编辑">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="14" height="14"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
             </span>
@@ -409,27 +320,23 @@
   window.switchCategory=function(cat){currentCategory=cat;renderList();renderSidebar()};
   filterBtns.forEach(b=>b.addEventListener('click',()=>{currentFilter=b.dataset.filter;renderList()}));
 
-  // ★ 新增：进入编辑模式
   window.editMemo = function(id) {
     const memo = state.memos.find(m => m.id === id);
     if (!memo) return;
-    
+
     editingMemoId = id;
     memoInput.value = memo.text;
     if (memo.category) {
       addCategorySelect.value = memo.category;
     }
-    
-    // 修改按钮状态
+
     addBtn.textContent = '保存修改';
     cancelEditBtn.style.display = 'block';
-    
-    // 滚动到顶部并聚焦
+
     document.querySelector('.main-content').scrollTo({ top: 0, behavior: 'smooth' });
     memoInput.focus();
   };
 
-  // ★ 新增：取消编辑
   cancelEditBtn.addEventListener('click', () => {
     resetEditMode();
   });
@@ -441,13 +348,11 @@
     cancelEditBtn.style.display = 'none';
   }
 
-  // 修改添加按钮逻辑，兼容编辑保存
   addBtn.addEventListener('click',()=>{
     const text=memoInput.value.trim();if(!text)return;
     const cat=addCategorySelect.value||'未分类',now=new Date().toISOString();
 
     if (editingMemoId) {
-      // 执行编辑保存
       const memo = state.memos.find(m => m.id === editingMemoId);
       if (memo) {
         memo.text = text;
@@ -456,11 +361,10 @@
       }
       resetEditMode();
     } else {
-      // 执行新增
       state.memos.push({id:newId(),text,category:cat,status:'todo',isPinned:false,createdAt:now,updatedAt:now});
       memoInput.value='';
     }
-    
+
     saveLocal();render();pushRemote().catch(()=>setSyncStatus('同步失败',true));
   });
 
@@ -496,7 +400,7 @@
   saveSettingsBtn.addEventListener('click',async()=>{const t=tokenInput.value.trim(),g=gistInput.value.trim();if(!t||!g)return alert('请填写完整');localStorage.setItem(LS_TOKEN,t);localStorage.setItem(LS_GIST,g);settingsDialog.close();try{await pullRemote()}catch(e){setSyncStatus('同步失败',true)}});
 
   // 启动
-  loadLocal(); render(); renderMarket();
+  loadLocal(); render();
   if(getConfig().token)pullRemote().catch(()=>setSyncStatus('同步失败',true));
   else setSyncStatus('本地模式');
 })();
