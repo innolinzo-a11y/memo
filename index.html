@@ -23,21 +23,27 @@
   /* 侧边栏 */
   .sidebar{width:240px;background:var(--bg-sidebar);border-right:1px solid var(--border);
     display:flex;flex-direction:column;padding:20px 12px;flex-shrink:0;overflow-y:auto}
-  .menu-item{display:flex;align-items:center;padding:10px 12px;border-radius:var(--radius-sm);
-    color:var(--text-main);font-size:14px;cursor:pointer;margin-bottom:4px}
-  .menu-item:hover{background:#edf2f7}
-  .menu-item svg{margin-right:10px;width:16px;height:16px;fill:currentColor;opacity:.7}
   .section-title{font-size:13px;color:var(--text-muted);margin:16px 0 8px 12px;
     display:flex;justify-content:space-between;align-items:center}
   .category-list{flex:1}
   .cat-item{display:flex;align-items:center;padding:10px 12px;border-radius:var(--radius-sm);
-    font-size:14px;cursor:pointer;margin-bottom:4px;color:#555}
+    font-size:14px;cursor:pointer;margin-bottom:4px;color:#555;position:relative}
   .cat-item:hover{background:#edf2f7}
   .cat-item.active{background:var(--primary);color:#111;font-weight:500}
-  .cat-item .dot{width:6px;height:6px;border-radius:50%;margin-right:10px;background:#ccc}
+  .cat-item .dot{width:6px;height:6px;border-radius:50%;margin-right:10px;background:#ccc;flex-shrink:0}
   .cat-item.active .dot{background:#111}
-  .cat-item .count{margin-left:auto;font-size:12px;color:var(--text-muted)}
+  .cat-item .count{margin-left:auto;font-size:12px;color:var(--text-muted);flex-shrink:0}
   .cat-item.active .count{color:#111}
+
+  /* ★ 分类排序按钮 */
+  .cat-actions{display:none;gap:2px;margin-left:6px;flex-shrink:0}
+  .cat-item:hover .cat-actions,
+  .cat-item.active .cat-actions{display:inline-flex}
+  .cat-actions button{width:18px;height:18px;padding:0;border-radius:4px;
+    border:1px solid var(--border);background:#fff;color:#666;font-size:10px;
+    line-height:1;display:flex;justify-content:center;align-items:center}
+  .cat-actions button:hover{background:var(--primary);color:#111;border-color:var(--primary)}
+
   .new-cat-box{margin-top:auto;padding-top:12px;display:flex;gap:8px;align-items:center}
   .new-cat-box input{flex:1;padding:8px 12px;border:1px solid var(--border);
     border-radius:var(--radius-sm);font-size:13px;background:#fff}
@@ -63,49 +69,55 @@
   .stat-value{font-size:24px;font-weight:700;color:#111}
   .stat-value.highlight{color:var(--up)}
 
-  /* 输入与列表 */
+  /* 输入区 */
   .input-card{background:var(--bg-card);border-radius:var(--radius-lg);padding:20px;
     box-shadow:var(--shadow);margin-bottom:20px;border:1px solid var(--border)}
-
-  /* ★ 只改这里：输入框可上下拖拽调整高度 */
   .input-card textarea{
     width:100%;
     min-height:80px;
     height:120px;
     border:none;
-    resize:vertical;      /* 允许手动上下拖拽 */
+    resize:vertical;
     font-size:15px;
     background:transparent;
     line-height:1.6;
   }
   .input-card textarea::placeholder{color:#aaa}
 
-  .input-toolbar{display:flex;justify-content:space-between;align-items:center;margin-top:12px}
-  .toolbar-left{display:flex;gap:12px;align-items:center}
+  .input-toolbar{display:flex;justify-content:space-between;align-items:center;margin-top:12px;gap:12px;flex-wrap:wrap}
+  .toolbar-left{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+  .toolbar-right{display:flex;gap:12px;align-items:center}
+
   .select-cat{padding:8px 12px;border:1px solid var(--border);border-radius:20px;
     background:#fff;font-size:13px;color:#555;appearance:none;padding-right:28px;cursor:pointer}
-  .toolbar-right{display:flex; gap:12px; align-items:center;}
+
+  .height-control{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--text-muted);
+    background:#f7f7f7;border:1px solid var(--border);border-radius:20px;padding:6px 12px}
+  .height-control input[type=range]{width:110px;accent-color:#b7e12b}
+  .height-control .height-val{min-width:42px;text-align:right;color:#333;font-weight:600}
+
   .btn-add{background:var(--primary);color:#111;padding:10px 24px;border-radius:var(--radius-md);
-    font-size:14px;font-weight:600; transition: all .2s;}
-  .btn-add:hover{background:var(--primary-hover);}
+    font-size:14px;font-weight:600}
+  .btn-add:hover{background:var(--primary-hover)}
   .btn-cancel{background:#f0f0f0;color:#333;padding:10px 24px;border-radius:var(--radius-md);
-    font-size:14px;font-weight:500; display:none; transition: all .2s;}
-  .btn-cancel:hover{background:#e0e0e0;}
+    font-size:14px;font-weight:500;display:none}
+  .btn-cancel:hover{background:#e0e0e0}
 
   .filter-tabs{display:flex;gap:12px;margin-bottom:20px}
   .filter-btn{padding:8px 24px;border-radius:var(--radius-md);font-size:14px;
     background:transparent;color:#666;border:1px solid transparent}
   .filter-btn.active{background:var(--primary);color:#111;font-weight:500}
+
   .memo-list{display:flex;flex-direction:column;gap:16px;padding-bottom:40px}
   .memo-card{background:var(--bg-card);border-radius:var(--radius-lg);padding:20px;
     box-shadow:var(--shadow);border:1px solid var(--border);display:flex;gap:16px;
-    align-items:flex-start;transition:all .3s ease}
+    align-items:flex-start}
   .memo-card.done{background:#fafafa;box-shadow:none;border-color:#f0f0f0}
   .memo-card.done .memo-text{text-decoration:line-through;color:#b0b0b0}
   .memo-card.done .tag{opacity:.5}
   .memo-card.done .memo-footer{opacity:.6}
   .pin-btn{width:24px;height:24px;flex-shrink:0;cursor:pointer;display:flex;
-    justify-content:center;align-items:center;border-radius:4px;color:#ccc;transition:all .2s}
+    justify-content:center;align-items:center;border-radius:4px;color:#ccc}
   .pin-btn:hover{background:#f0f0f0;color:#888}
   .pin-btn.pinned{color:#f59e0b;transform:rotate(-45deg)}
   .memo-body{flex:1;display:flex;flex-direction:column}
@@ -115,7 +127,7 @@
   .tag{background:var(--tag-bg);color:var(--tag-text);padding:2px 10px;border-radius:4px;
     font-size:12px;font-weight:500}
   .action-icon{cursor:pointer;display:inline-flex;align-items:center;gap:4px;
-    color:#888;transition:color .2s;font-size:13px;font-weight:500}
+    color:#888;font-size:13px;font-weight:500}
   .action-icon:hover{color:#111}
   .action-icon.done-btn{color:var(--up)}
   .action-icon.undo-btn{color:#888}
@@ -143,12 +155,15 @@
     .cat-item{margin-bottom:0;padding:6px 12px;white-space:nowrap;background:#fff;
       border:1px solid var(--border)}
     .cat-item .dot,.cat-item .count{display:none}
+    .cat-actions{display:inline-flex !important;margin-left:4px}
     .new-cat-box{margin-top:0;width:100%;padding-top:0}
     .main-content{padding:16px}
     .toolbar-left{flex-wrap:wrap;gap:8px}
     .input-toolbar{flex-direction:column;align-items:stretch;gap:12px}
-    .toolbar-right{width:100%; justify-content:flex-end;}
-    .btn-add, .btn-cancel{flex:1; text-align:center; display: flex; justify-content: center;}
+    .toolbar-right{width:100%;justify-content:flex-end}
+    .btn-add,.btn-cancel{flex:1;text-align:center;display:flex;justify-content:center}
+    .height-control{width:100%;justify-content:space-between}
+    .height-control input[type=range]{flex:1;width:auto}
     .memo-card{gap:12px}
     .memo-footer{flex-wrap:wrap;justify-content:flex-start;gap:12px}
     .dashboard{gap:8px}
@@ -189,6 +204,12 @@
     <div class="input-toolbar">
       <div class="toolbar-left">
         <select class="select-cat" id="addCategorySelect"></select>
+
+        <div class="height-control">
+          <span>输入框高度</span>
+          <input type="range" id="inputHeightRange" min="80" max="600" step="10" value="120" />
+          <span class="height-val" id="inputHeightValue">120px</span>
+        </div>
       </div>
       <div class="toolbar-right">
         <button class="btn-cancel" id="cancelEditBtn">取消修改</button>
@@ -225,13 +246,13 @@
 
 <script>
 (function(){
-  /* ======================= 核心状态 ======================= */
   const LS_TOKEN='memo_gh_token', LS_GIST='memo_gh_gist_id', LS_DATA='memo_local_data_v2';
+  const LS_INPUT_HEIGHT='memo_input_height';
+
   let state={categories:["全部","轩轩脚本","直播话术","猪头脚本","副号脚本","日记","个人成长","爱","干货小物件","专业知识累计","未分类"],memos:[]};
   let currentCategory="全部", currentFilter="all", syncing=false;
   let editingMemoId = null;
 
-  /* ======================= DOM 元素 ======================= */
   const catListEl=document.getElementById('catList'), addCategorySelect=document.getElementById('addCategorySelect');
   const currentTitleEl=document.getElementById('currentTitle'), syncStatusEl=document.getElementById('syncStatus');
   const memoInput=document.getElementById('memoInput'), addBtn=document.getElementById('addBtn'), memoListEl=document.getElementById('memoList');
@@ -241,14 +262,39 @@
   const saveSettingsBtn=document.getElementById('saveSettings'), tokenInput=document.getElementById('tokenInput'), gistInput=document.getElementById('gistInput');
   const statTodayAdd=document.getElementById('statTodayAdd'), statTodayDone=document.getElementById('statTodayDone'), statTotalTodo=document.getElementById('statTotalTodo');
   const cancelEditBtn = document.getElementById('cancelEditBtn');
+  const inputHeightRange = document.getElementById('inputHeightRange');
+  const inputHeightValue = document.getElementById('inputHeightValue');
 
-  /* ======================= 基础工具 ======================= */
   function newId(){return window.crypto&&crypto.randomUUID?crypto.randomUUID():String(Date.now())+'-'+Math.random().toString(16).slice(2)}
   function escapeHtml(s){return String(s).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]))}
   function formatDate(iso){if(!iso)return'';const d=new Date(iso);return `${d.getMonth()+1}/${d.getDate()} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`}
   function isToday(iso){if(!iso)return false;const d=new Date(iso),t=new Date();return d.getDate()===t.getDate()&&d.getMonth()===t.getMonth()&&d.getFullYear()===t.getFullYear()}
 
-  /* ======================= 渲染数据看板 ======================= */
+  /* ===== 输入框高度 ===== */
+  function applyInputHeight(px){
+    px=Math.max(80,Math.min(600,Number(px)||120));
+    memoInput.style.height=px+'px';
+    memoInput.style.minHeight='80px';
+    inputHeightRange.value=px;
+    inputHeightValue.textContent=px+'px';
+    localStorage.setItem(LS_INPUT_HEIGHT,px);
+  }
+  function loadInputHeight(){
+    const saved=localStorage.getItem(LS_INPUT_HEIGHT);
+    applyInputHeight(saved||120);
+  }
+  inputHeightRange.addEventListener('input',e=>applyInputHeight(e.target.value));
+  memoInput.addEventListener('mouseup',()=>{
+    const h=Math.round(memoInput.getBoundingClientRect().height);
+    if(h>=80){
+      const clamped=Math.min(600,h);
+      inputHeightRange.value=clamped;
+      inputHeightValue.textContent=clamped+'px';
+      localStorage.setItem(LS_INPUT_HEIGHT,clamped);
+    }
+  });
+
+  /* ===== 数据看板 ===== */
   function updateDashboard(){
     let todayAdd=0,todayDone=0,totalTodo=0;
     state.memos.forEach(m=>{
@@ -259,17 +305,28 @@
     statTodayAdd.textContent=todayAdd; statTodayDone.textContent=todayDone; statTotalTodo.textContent=totalTodo;
   }
 
-  /* ======================= 渲染侧边栏 ======================= */
+  /* ===== 侧边栏（含分类排序） ===== */
   function renderSidebar(){
     let html=`<div class="cat-item ${currentCategory==='全部'?'active':''}" onclick="switchCategory('全部')">
       <svg class="dot" style="width:14px;height:14px;margin-right:8px;background:none;fill:#6b7280" viewBox="0 0 24 24"><path d="M20 6H4v2h16V6zm0 5H4v2h16v-2zm0 5H4v2h16v-2z"/></svg>
       全部 <span class="count">${state.memos.length}</span></div>`;
-    state.categories.filter(c=>c!=='全部').forEach(cat=>{
+
+    state.categories.forEach((cat, idx) => {
+      if(cat === '全部') return;
       const count=state.memos.filter(m=>m.category===cat).length;
-      html+=`<div class="cat-item ${currentCategory===cat?'active':''}" onclick="switchCategory('${cat}')">
-        <div class="dot"></div>${cat}<span class="count">${count}</span></div>`;
+      const isActive=currentCategory===cat?'active':'';
+      html+=`<div class="cat-item ${isActive}" onclick="switchCategory('${cat}')">
+        <div class="dot"></div>${cat}
+        <span class="count">${count}</span>
+        <span class="cat-actions">
+          <button onclick="event.stopPropagation(); moveCategoryByIndex(${idx}, -1)" title="上移">↑</button>
+          <button onclick="event.stopPropagation(); moveCategoryByIndex(${idx}, 1)" title="下移">↓</button>
+        </span>
+      </div>`;
     });
+
     catListEl.innerHTML=html;
+
     let sel=''; state.categories.filter(c=>c!=='全部').forEach(cat=>{sel+=`<option value="${cat}">${cat}</option>`});
     addCategorySelect.innerHTML=sel;
     const custom=state.categories.filter(c=>c!=='全部');
@@ -277,7 +334,18 @@
     else if(custom.length>0)addCategorySelect.value=custom[0];
   }
 
-  /* ======================= 渲染记录列表 ======================= */
+  /* ★ 分类排序 */
+  window.moveCategoryByIndex = function(index, delta){
+    const target = index + delta;
+    if(index <= 0 || target <= 0 || target >= state.categories.length) return;
+    const arr = state.categories;
+    [arr[index], arr[target]] = [arr[target], arr[index]];
+    saveLocal();
+    render();
+    pushRemote().catch(()=>setSyncStatus('同步失败',true));
+  };
+
+  /* ===== 记录列表 ===== */
   function renderList(){
     currentTitleEl.textContent=currentCategory;
     filterBtns.forEach(b=>b.classList.toggle('active',b.dataset.filter===currentFilter));
@@ -316,30 +384,23 @@
 
   function render(){updateDashboard();renderSidebar();renderList()}
 
-  /* ======================= 交互逻辑 ======================= */
+  /* ===== 交互 ===== */
   window.switchCategory=function(cat){currentCategory=cat;renderList();renderSidebar()};
   filterBtns.forEach(b=>b.addEventListener('click',()=>{currentFilter=b.dataset.filter;renderList()}));
 
   window.editMemo = function(id) {
     const memo = state.memos.find(m => m.id === id);
     if (!memo) return;
-
     editingMemoId = id;
     memoInput.value = memo.text;
-    if (memo.category) {
-      addCategorySelect.value = memo.category;
-    }
-
+    if (memo.category) addCategorySelect.value = memo.category;
     addBtn.textContent = '保存修改';
     cancelEditBtn.style.display = 'block';
-
     document.querySelector('.main-content').scrollTo({ top: 0, behavior: 'smooth' });
     memoInput.focus();
   };
 
-  cancelEditBtn.addEventListener('click', () => {
-    resetEditMode();
-  });
+  cancelEditBtn.addEventListener('click', () => resetEditMode());
 
   function resetEditMode() {
     editingMemoId = null;
@@ -354,11 +415,7 @@
 
     if (editingMemoId) {
       const memo = state.memos.find(m => m.id === editingMemoId);
-      if (memo) {
-        memo.text = text;
-        memo.category = cat;
-        memo.updatedAt = now;
-      }
+      if (memo) { memo.text = text; memo.category = cat; memo.updatedAt = now; }
       resetEditMode();
     } else {
       state.memos.push({id:newId(),text,category:cat,status:'todo',isPinned:false,createdAt:now,updatedAt:now});
@@ -377,7 +434,7 @@
     state.categories.push(name);newCatInput.value='';saveLocal();render();pushRemote().catch(()=>setSyncStatus('同步失败',true));
   });
 
-  /* ======================= 存储与同步逻辑 ======================= */
+  /* ===== 存储与同步 ===== */
   function saveLocal(){localStorage.setItem(LS_DATA,JSON.stringify(state))}
   function loadLocal(){try{const raw=localStorage.getItem(LS_DATA);if(raw){const p=JSON.parse(raw);if(p&&Array.isArray(p.memos)){state={categories:p.categories||state.categories,memos:p.memos.map(m=>({...m,category:m.category||'未分类',status:m.status||'todo',isPinned:m.isPinned||false}))}}}}catch(e){console.error(e)}}
   function setSyncStatus(text,err){syncStatusEl.textContent=text;syncStatusEl.style.background=err?'#fee2e2':'#e6f9d4';syncStatusEl.style.color=err?'#dc2626':'#3b8c13';if(!err&&text!=='未配置同步')setTimeout(()=>{syncStatusEl.textContent='实时同步';syncStatusEl.style.background='#e6f9d4';syncStatusEl.style.color='#3b8c13'},3000)}
@@ -385,22 +442,39 @@
 
   async function pullRemote(){
     const cfg=getConfig();if(!cfg.token||!cfg.gistId)return false;
-    setSyncStatus('正在读取云端...');const res=await fetch('https://api.github.com/gists/'+encodeURIComponent(cfg.gistId),{headers:{'Authorization':'Bearer '+cfg.token,'Accept':'application/vnd.github+json'}});
-    if(!res.ok)throw new Error('读取失败');const gist=await res.json();const files=gist.files||{};const file=files['memo.json']||Object.values(files)[0];if(!file)throw new Error('无数据文件');
+    setSyncStatus('正在读取云端...');
+    const res=await fetch('https://api.github.com/gists/'+encodeURIComponent(cfg.gistId),{headers:{'Authorization':'Bearer '+cfg.token,'Accept':'application/vnd.github+json'}});
+    if(!res.ok)throw new Error('读取失败');
+    const gist=await res.json();const files=gist.files||{};const file=files['memo.json']||Object.values(files)[0];if(!file)throw new Error('无数据文件');
     let remote;try{remote=JSON.parse(file.content||'{}')}catch(e){throw new Error('数据格式错误')}
-    if(remote&&Array.isArray(remote.memos)){state.categories=remote.categories||state.categories;state.memos=remote.memos.map(m=>({...m,category:m.category||'未分类',status:m.status||'todo',isPinned:m.isPinned||false}));saveLocal();render();setSyncStatus('已同步')}return true;
+    if(remote&&Array.isArray(remote.memos)){
+      state.categories=remote.categories||state.categories;
+      state.memos=remote.memos.map(m=>({...m,category:m.category||'未分类',status:m.status||'todo',isPinned:m.isPinned||false}));
+      saveLocal();render();setSyncStatus('已同步');
+    }
+    return true;
   }
 
   async function pushRemote(){
     const cfg=getConfig();if(!cfg.token||!cfg.gistId)return false;if(syncing)return false;syncing=true;setSyncStatus('正在保存...');
-    try{const res=await fetch('https://api.github.com/gists/'+encodeURIComponent(cfg.gistId),{method:'PATCH',headers:{'Authorization':'Bearer '+cfg.token,'Accept':'application/vnd.github+json','Content-Type':'application/json'},body:JSON.stringify({files:{'memo.json':{content:JSON.stringify(state,null,2)}}})});if(!res.ok)throw new Error();setSyncStatus('已保存')}finally{syncing=false}
+    try{
+      const res=await fetch('https://api.github.com/gists/'+encodeURIComponent(cfg.gistId),{
+        method:'PATCH',
+        headers:{'Authorization':'Bearer '+cfg.token,'Accept':'application/vnd.github+json','Content-Type':'application/json'},
+        body:JSON.stringify({files:{'memo.json':{content:JSON.stringify(state,null,2)}}})
+      });
+      if(!res.ok)throw new Error();
+      setSyncStatus('已保存');
+    } finally { syncing=false; }
   }
 
   openSettingsBtn.addEventListener('click',()=>{const cfg=getConfig();tokenInput.value=cfg.token;gistInput.value=cfg.gistId;settingsDialog.showModal()});
   saveSettingsBtn.addEventListener('click',async()=>{const t=tokenInput.value.trim(),g=gistInput.value.trim();if(!t||!g)return alert('请填写完整');localStorage.setItem(LS_TOKEN,t);localStorage.setItem(LS_GIST,g);settingsDialog.close();try{await pullRemote()}catch(e){setSyncStatus('同步失败',true)}});
 
-  // 启动
-  loadLocal(); render();
+  /* ===== 启动 ===== */
+  loadInputHeight();
+  loadLocal();
+  render();
   if(getConfig().token)pullRemote().catch(()=>setSyncStatus('同步失败',true));
   else setSyncStatus('本地模式');
 })();
