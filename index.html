@@ -56,14 +56,14 @@
     font-size:12px;display:flex;align-items:center;gap:4px}
   .sync-badge::before{content:'';width:6px;height:6px;border-radius:50%;background:#3b8c13}
 
-  /* 输入卡片：关键改动——不再写死 height，只留 min-height */
+  /* 输入卡片：不写死 height，只留 min-height */
   .input-card{background:var(--bg-card);border-radius:var(--radius-lg);padding:20px;
     box-shadow:var(--shadow);margin-bottom:20px;border:1px solid var(--border-color)}
   .input-card textarea{
     width:100%;
-    min-height:110px;          /* 只设下限，不再写死 height */
+    min-height:110px;
     border:none;
-    resize:vertical;           /* 右下角可手动拖拽 */
+    resize:vertical;
     font-size:15px;
     color:var(--text-main);
     background:transparent;
@@ -239,7 +239,9 @@
 (function(){
   const LS_TOKEN='memo_gh_token';
   const LS_GIST='memo_gh_gist_id';
-  const LS_DATA='memo_local_data_v2';
+  // 兼容旧 key：优先旧版 memo_local_data，其次 v2
+  const LS_DATA_OLD='memo_local_data';
+  const LS_DATA_NEW='memo_local_data_v2';
   const LS_INPUT_HEIGHT='memo_input_height';
 
   let state = {
@@ -272,7 +274,7 @@
   function escapeHtml(str){ return String(str).replace(/[&<>"']/g,m=>({'&':'&','<':'<','>':'>','"':'"',"'":'''}[m])); }
   function formatDate(isoStr){ if(!isoStr)return''; const d=new Date(isoStr); return `${d.getMonth()+1}/${d.getDate()} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`; }
 
-  // ===== 输入框高度：直接设置 textarea.style.height，确保生效 =====
+  // ===== 输入框高度：直接设置 style.height，确保生效 =====
   function applyInputHeight(px){
     px = Math.max(60, Math.min(600, Number(px)||110));
     memoInput.style.height = px + 'px';
@@ -380,11 +382,16 @@
     pushRemote().catch(()=>setSyncStatus('同步失败',true));
   });
 
-  // ===== 本地存储与同步 =====
-  function saveLocal(){ localStorage.setItem(LS_DATA, JSON.stringify(state)); }
+  // ===== 本地存储：兼容旧 key =====
+  function saveLocal(){
+    const raw = JSON.stringify(state);
+    localStorage.setItem(LS_DATA_NEW, raw);
+    // 同时写回旧 key，避免旧版本页面读不到
+    try{ localStorage.setItem(LS_DATA_OLD, raw); }catch(e){}
+  }
   function loadLocal(){
     try{
-      const raw=localStorage.getItem(LS_DATA);
+      let raw = localStorage.getItem(LS_DATA_OLD) || localStorage.getItem(LS_DATA_NEW);
       if(raw){
         const parsed=JSON.parse(raw);
         if(parsed && Array.isArray(parsed.memos)){
@@ -392,6 +399,8 @@
           if(!Array.isArray(state.categories)||!state.categories.length){
             state.categories=["全部","轩轩脚本","直播话术","猪头脚本","副号脚本","日记","个人成长","爱","干货小物件","专业知识累计","未分类"];
           }
+          // 迁移到新 key
+          localStorage.setItem(LS_DATA_NEW, JSON.stringify(state));
         }
       }
     }catch(e){}
