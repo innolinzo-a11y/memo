@@ -13,6 +13,8 @@
     --shadow:0 4px 16px rgba(0,0,0,.03);
     --radius-lg:16px; --radius-md:12px; --radius-sm:8px;
     --font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    /* 输入框高度，JS 会覆盖 */
+    --input-height: 110px;
   }
   *{box-sizing:border-box;margin:0;padding:0}
   body{font-family:var(--font-family);background:var(--bg-main);color:var(--text-main);
@@ -56,17 +58,15 @@
     font-size:12px;display:flex;align-items:center;gap:4px}
   .sync-badge::before{content:'';width:6px;height:6px;border-radius:50%;background:#3b8c13}
 
-  /* 输入卡片：不写死 height，只留 min-height */
+  /* 输入卡片 */
   .input-card{background:var(--bg-card);border-radius:var(--radius-lg);padding:20px;
     box-shadow:var(--shadow);margin-bottom:20px;border:1px solid var(--border-color)}
   .input-card textarea{
     width:100%;
-    min-height:110px;
-    border:none;
-    resize:vertical;
-    font-size:15px;
-    color:var(--text-main);
-    background:transparent;
+    min-height: var(--input-height);
+    height: var(--input-height);
+    border:none;resize:vertical; /* 关键：允许上下拖拽调整高度 */
+    font-size:15px;color:var(--text-main);background:transparent;
     line-height:1.6;
   }
   .input-card textarea::placeholder{color:#aaa}
@@ -95,7 +95,7 @@
   .memo-card{background:var(--bg-card);border-radius:var(--radius-lg);padding:20px;
     box-shadow:var(--shadow);border:1px solid var(--border-color);
     display:flex;justify-content:space-between;align-items:flex-start;gap:16px;position:relative}
-  .memo-card.done .memo-content{text-decoration:line-through;color:#999}
+  .memo-card.done .memo-text{text-decoration:line-through;color:#999}
   .memo-content{flex:1;font-size:14px;line-height:1.6;word-break:break-word;white-space:pre-wrap}
   .memo-footer{display:flex;justify-content:flex-end;align-items:center;gap:12px;
     margin-top:12px;font-size:13px;color:var(--text-muted)}
@@ -123,7 +123,7 @@
   .btn-cancel{padding:8px 16px;border-radius:var(--radius-sm);background:#f0f0f0;color:#333}
   .btn-save{padding:8px 16px;border-radius:var(--radius-sm);background:var(--primary);
     color:#111;font-weight:600}
-  .settings-icon{position:fixed;right:20px;bottom:20px;cursor:pointer;opacity:.5;z-index:10}
+  .settings-icon{position:absolute;right:20px;bottom:20px;cursor:pointer;opacity:.5}
 
   /* 手机端 */
   @media (max-width:768px){
@@ -217,12 +217,12 @@
 
     <label>输入框高度</label>
     <div class="size-options" id="sizeOptions">
-      <button data-size="110">中</button>
-      <button data-size="200">大</button>
-      <button data-size="300">超大</button>
-      <button data-size="420">巨无霸</button>
+      <button data-size="80">小</button>
+      <button data-size="140">中</button>
+      <button data-size="220">大</button>
+      <button data-size="320">超大</button>
     </div>
-    <input type="range" class="size-slider" id="sizeSlider" min="60" max="600" step="10" />
+    <input type="range" class="size-slider" id="sizeSlider" min="60" max="500" step="10" />
 
     <label style="margin-top:20px">GitHub Token</label>
     <input type="password" id="tokenInput" placeholder="ghp_..." />
@@ -239,9 +239,7 @@
 (function(){
   const LS_TOKEN='memo_gh_token';
   const LS_GIST='memo_gh_gist_id';
-  // 兼容旧 key：优先旧版 memo_local_data，其次 v2
-  const LS_DATA_OLD='memo_local_data';
-  const LS_DATA_NEW='memo_local_data_v2';
+  const LS_DATA='memo_local_data_v2';
   const LS_INPUT_HEIGHT='memo_input_height';
 
   let state = {
@@ -274,18 +272,16 @@
   function escapeHtml(str){ return String(str).replace(/[&<>"']/g,m=>({'&':'&','<':'<','>':'>','"':'"',"'":'''}[m])); }
   function formatDate(isoStr){ if(!isoStr)return''; const d=new Date(isoStr); return `${d.getMonth()+1}/${d.getDate()} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`; }
 
-  // ===== 输入框高度：直接设置 style.height，确保生效 =====
+  // ===== 输入框高度设置 =====
   function applyInputHeight(px){
-    px = Math.max(60, Math.min(600, Number(px)||110));
-    memoInput.style.height = px + 'px';
-    memoInput.style.minHeight = px + 'px';
+    px = Math.max(60, Math.min(500, Number(px)||110));
+    document.documentElement.style.setProperty('--input-height', px+'px');
     localStorage.setItem(LS_INPUT_HEIGHT, px);
-    if(sizeSlider) sizeSlider.value = px;
-    if(sizeOptions){
-      sizeOptions.querySelectorAll('button').forEach(b=>{
-        b.classList.toggle('active', Number(b.dataset.size) === px);
-      });
-    }
+    // 同步 UI
+    sizeSlider.value = px;
+    sizeOptions.querySelectorAll('button').forEach(b=>{
+      b.classList.toggle('active', Number(b.dataset.size) === px);
+    });
   }
   function loadInputHeight(){
     const saved = localStorage.getItem(LS_INPUT_HEIGHT);
@@ -382,16 +378,11 @@
     pushRemote().catch(()=>setSyncStatus('同步失败',true));
   });
 
-  // ===== 本地存储：兼容旧 key =====
-  function saveLocal(){
-    const raw = JSON.stringify(state);
-    localStorage.setItem(LS_DATA_NEW, raw);
-    // 同时写回旧 key，避免旧版本页面读不到
-    try{ localStorage.setItem(LS_DATA_OLD, raw); }catch(e){}
-  }
+  // ===== 本地存储与同步 =====
+  function saveLocal(){ localStorage.setItem(LS_DATA, JSON.stringify(state)); }
   function loadLocal(){
     try{
-      let raw = localStorage.getItem(LS_DATA_OLD) || localStorage.getItem(LS_DATA_NEW);
+      const raw=localStorage.getItem(LS_DATA);
       if(raw){
         const parsed=JSON.parse(raw);
         if(parsed && Array.isArray(parsed.memos)){
@@ -399,8 +390,6 @@
           if(!Array.isArray(state.categories)||!state.categories.length){
             state.categories=["全部","轩轩脚本","直播话术","猪头脚本","副号脚本","日记","个人成长","爱","干货小物件","专业知识累计","未分类"];
           }
-          // 迁移到新 key
-          localStorage.setItem(LS_DATA_NEW, JSON.stringify(state));
         }
       }
     }catch(e){}
@@ -452,8 +441,8 @@
     const cfg=getConfig();
     tokenInput.value=cfg.token; gistInput.value=cfg.gistId;
     const saved=Number(localStorage.getItem(LS_INPUT_HEIGHT))||110;
-    if(sizeSlider) sizeSlider.value=saved;
-    if(sizeOptions) sizeOptions.querySelectorAll('button').forEach(b=>b.classList.toggle('active',Number(b.dataset.size)===saved));
+    sizeSlider.value=saved;
+    sizeOptions.querySelectorAll('button').forEach(b=>b.classList.toggle('active',Number(b.dataset.size)===saved));
     settingsDialog.showModal();
   });
   saveSettingsBtn.addEventListener('click', async ()=>{
